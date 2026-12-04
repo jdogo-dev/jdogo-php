@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.1', '8.4']
+    steps:
+      # The shared fixtures come from the public jdogo-spec repository, pinned by the 'spec' submodule.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          tools: composer:v2
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+      - name: Install
+        run: composer install --no-interaction --no-progress
+      - name: Static analysis (PHPStan level 8)
+        run: vendor/bin/phpstan analyse --no-progress
+      - name: Test (every shared codec vector)
+        run: vendor/bin/phpunit
+      - name: Bridge and bench scripts run without Composer
+        run: |
+          rm -rf vendor
+          printf '["{\\"a\\":[1,2.5,\\"x\\"]}"]' > in.json
+          php bin/fuzzbridge.php encode in.json out.json
+          cat out.json
+          grep -q '"ok":true' out.json

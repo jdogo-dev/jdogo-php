@@ -1,0 +1,32 @@
+{
+    "name": "jdogo/jdogo",
+    "description": "JDogo: a compact, lossless text format for JSON-like data, made for LLM prompts and APIs (spec 2.3.0 codec).",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": ["jdogo", "json", "llm", "serialization", "tokens", "prompt"],
+    "homepage": "https://github.com/jdogo-dev/jdogo-php",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "phpstan/phpstan": "^2.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "JDogo\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "JDogo\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --no-progress"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
