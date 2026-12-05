@@ -40,6 +40,14 @@ final class Field
     public bool $hasPrev = false;
     public mixed $prevVal = null;
 
+    // Copy sizes (spec 2.3.2 rule 8.1), in bytes: the text as written of the constant, each dictionary entry, the
+    // prefix plus suffix, and the cell that a '^' repeats.
+    public int $constSize = 0;
+    /** @var list<int> */
+    public array $dictSizes = [];
+    public int $affixSize = 0;
+    public int $prevSize = 0;
+
     public function __construct(public string $name)
     {
     }
@@ -49,6 +57,7 @@ final class Field
         $this->prev = 0;
         $this->hasPrev = false;
         $this->prevVal = null;
+        $this->prevSize = 0;
         foreach ($this->sub as $f) {
             $f->reset();
         }
