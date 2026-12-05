@@ -196,6 +196,28 @@ final class ConformanceTest extends TestCase
         }
     }
 
+    /** Spec 2.3.1 section 7: values every writer must write so that the default reader gives them back. */
+    public function testRoundTripVectors(): void
+    {
+        $f = self::fixture('round_trip_vectors.json');
+        $encode = self::cases($f, 'encode');
+        self::assertNotEmpty($encode);
+        foreach ($encode as $c) {
+            $name = $c->get('name');
+            $value = $c->get('value');
+            $got = match ($c->get('mode')) {
+                'compact' => JDogo::encode($value),
+                'readable' => JDogo::encodeReadable($value),
+                'value' => JDogo::encodeValue($value),
+            };
+            self::assertSame($c->get('expected'), $got, $name);
+            self::assertSameValue($value, JDogo::read($got), "$name (read back)");
+        }
+        foreach (self::cases($f, 'decode') as $c) {
+            self::assertSameValue($c->get('expected'), JDogo::read($c->get('text')), $c->get('name'));
+        }
+    }
+
     private function assertThrowsJDogo(callable $fn, string $name): \JDogo\JDogoException
     {
         try {

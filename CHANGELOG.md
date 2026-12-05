@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Spec 2.3.1 (round trips): four values that did not read back as written, fixed as in every other SDK.
+
+- Record lines (`@:`): a list or object value is followed by its space, so the next `name=value` field reads (rule 7.1).
+- Readable affix columns: a middle part that starts with `~` or `^` is quoted (rule 7.2).
+- A top-level string that starts with U+FEFF or `!JDOGO/` is quoted, like one that starts with `@` (rule 7.3).
+- Record lines write fractional floats with the leading zero, `0.5` and `-0.25` (rule 7.4).
+- New test for the shared `round_trip_vectors.json`; the spec submodule moves to 2.3.1 (7c1e39e).
+
 ## 2.4.0 (unreleased)
 
 The first PHP release, in step with the other SDKs' 2.4.0. It implements JDogo spec 2.3.0.

@@ -194,16 +194,15 @@ final class JDogoTest extends TestCase
     public function testStringsRoundTrip(): void
     {
         $strings = ['', ' x', 'x ', 'true', '~', '^', '@x', '007', '1e5', 'a,b', '[x]', '{a:1}', "line\nbreak",
-            "\x08\x0C\x01", 'é東😀', 'a\\b', '"q"', 'x=y', '$ref', '(x)', 'a;b', "\u{2028}", "\u{FEFF}x"];
+            "\x08\x0C\x01", 'é東😀', 'a\\b', '"q"', 'x=y', '$ref', '(x)', 'a;b', "\u{2028}", "\u{FEFF}x", '!JDOGO/2 @doc', '~x', '^x'];
         foreach ($strings as $s) {
             $rows = [['v' => $s], ['v' => $s], ['v' => 'other']];
             foreach (['encode', 'encodeReadable', 'encodeValue', 'encodeTyped'] as $fn) {
                 $text = JDogo::$fn($rows);
                 self::assertTrue(JDogo::equal($rows, JDogo::read($text)), "$fn " . json_encode($s) . ': ' . json_encode($text));
             }
-            if (!str_starts_with($s, "\u{FEFF}")) { // a leading BOM is dropped by every reader (see the status note)
-                self::assertSame($s, JDogo::decode(JDogo::encodeValue($s)));
-            }
+            self::assertSame($s, JDogo::read(JDogo::encodeValue($s)));
+            self::assertSame($s, JDogo::read(JDogo::encode($s)));
         }
     }
 

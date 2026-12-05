@@ -566,7 +566,11 @@ final class Readable
             if ($lp + $ls > strlen($v)) {
                 return Text::writeRawString($v, $inWrap);
             }
-            return Text::writeRawString(substr($v, $lp, strlen($v) - $lp - $ls), $inWrap);
+            $mid = substr($v, $lp, strlen($v) - $lp - $ls);
+            if ($mid !== '' && ($mid[0] === '~' || $mid[0] === '^')) {
+                return Text::quote($mid); // spec 7.2: readers take a leading '~' as null and a lone '^' as a ditto
+            }
+            return Text::writeRawString($mid, $inWrap);
         }
         if (is_float($v) && $f->trimIntegral && Number::wholeUnder1e15($v) && !($v == 0 && Number::signbit($v))) {
             return (string) (int) $v;
@@ -782,7 +786,7 @@ final class Readable
             if (Number::wholeUnder1e15($v)) {
                 return (string) (int) $v;
             }
-            return Number::dropLeadingZero(Number::javaDouble($v));
+            return Number::javaDouble($v); // spec 7.4: '0.5', '-0.25', with the leading zero
         }
         /** @var string $v */
         $bare = $v !== '' && $v !== '~' && $v !== 'true' && $v !== 'false' && preg_match(self::NUMBER_TOKEN, $v) !== 1

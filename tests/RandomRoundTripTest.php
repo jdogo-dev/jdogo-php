@@ -19,7 +19,7 @@ final class RandomRoundTripTest extends TestCase
         'true', 'false', 'null', '~', '^', '007', '1e5', '.5', '-0', '0', '1.0', '-1', '+1', 'NaN', '', ' ',
         '  x  ', 'a b', 'ORD-0001', 'SKU-100', 'x,y', 'é', '東京', '١٢٣', '😀', "\u{0}", "\u{1f}", '"quoted"',
         'a\\b', '@id', '$ref', '=x', 'x=', '-', '.', 'e', '1e', '1.', '[a]', '{a:1}', '(x)', 'a;b', "line\nbreak",
-        "tab\there", '2026-11-01T08:05:51Z', '2026-11-01T08:05:51.123Z', 'user_77', "\u{a0}x", "x\u{2028}",
+        "tab\there", '2026-11-01T08:05:51Z', '2026-11-01T08:05:51.123Z', 'user_77', "\u{a0}x", "x\u{2028}", "\u{FEFF}x", '!JDOGO/2 @doc', 'ORD-~1', 'ORD-^1',
     ];
 
     /** @var list<string> */

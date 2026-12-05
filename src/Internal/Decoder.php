@@ -766,7 +766,7 @@ final class Decoder
             return $this->parseQuoted();
         }
         if (!$denseCell && ($ch === '{' || $ch === '[')) {
-            return $this->parseValue(false, false);
+            return $this->parseValueRaw(false); // spec 7.1: the space after the bracket starts the next field
         }
         $len = strcspn($this->s, $denseCell ? " \n," : " \n", $this->p);
         $tok = substr($this->s, $this->p, $len);

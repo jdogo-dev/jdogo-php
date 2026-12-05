@@ -199,7 +199,8 @@ final class Text
         if (self::needsQuoteRaw($s, $inWrap)) {
             return true;
         }
-        if ($top && $s[0] === '@') {
+        // spec 7.3: a document starts with '@' or '!JDOGO/', and readers drop a leading byte-order mark
+        if ($top && ($s[0] === '@' || str_starts_with($s, "\u{FEFF}") || str_starts_with($s, '!JDOGO/'))) {
             return true;
         }
         if ($s === '~' || $s === '^' || $s === 'true' || $s === 'false' || $s === 'null') {
