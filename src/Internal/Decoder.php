@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JDogo\Internal;
 
+use JDogo\JDogo;
 use JDogo\JsonObject;
 use JDogo\LimitError;
 use JDogo\SyntaxError;
@@ -27,14 +28,41 @@ final class Decoder
     private int $n;
     private int $depth = 0;
 
-    private function __construct(string $s, private int $maxDepth, private int $maxCollection)
-    {
+    private int $expansion = 0;
+
+    private function __construct(
+        string $s,
+        private int $maxDepth,
+        private int $maxCollection,
+        private int $maxExpansion = JDogo::MAX_EXPANSION,
+    ) {
         $this->s = $s;
         $this->n = strlen($s);
         $this->absent = self::$absentMarker ??= new \stdClass(); // a cell or value that is not there (not null)
     }
 
-    public static function decode(string $text, int $maxDepth, int $maxCollection): mixed
+    /** Counts a copied value (spec 2.3.2 rule 8.1) and fails past the expansion limit (rule 8.2). */
+    private function copyCost(int $size): void
+    {
+        $this->expansion += $size;
+        if ($this->expansion > $this->maxExpansion) {
+            throw new LimitError(sprintf(
+                "Maximum expansion exceeded: more than %d characters copied by constants, dictionaries, prefixes, suffixes and '^' cells",
+                $this->maxExpansion,
+            ));
+        }
+    }
+
+    /** The byte length of s[start, end) without the spaces and tabs at its end (rule 8.1: text as written). */
+    private function writtenSize(int $start, int $end): int
+    {
+        while ($end > $start && ($this->s[$end - 1] === ' ' || $this->s[$end - 1] === "\t")) {
+            $end--;
+        }
+        return $end - $start;
+    }
+
+    public static function decode(string $text, int $maxDepth, int $maxCollection, int $maxExpansion = JDogo::MAX_EXPANSION): mixed
     {
         $text = Text::valid($text);
         if (str_starts_with($text, "\u{FEFF}")) {
@@ -44,7 +72,7 @@ final class Decoder
         if (trim($s, " \t\r\n") === '') {
             return null; // empty or whitespace-only text reads as null
         }
-        $c = new self($s, $maxDepth, $maxCollection);
+        $c = new self($s, $maxDepth, $maxCollection, $maxExpansion);
         $lead = strspn($s, " \t\r\n");
         if ($s[$lead] !== '@') {
             $v = $c->parseValue(false, true);
@@ -461,10 +489,14 @@ final class Decoder
                 break;
             case '=':
                 $this->p++;
-                $v = $this->parseValue(false, false);
+                $this->p += strspn($this->s, " \t", $this->p);
+                $start = $this->p;
+                $v = $this->parseValueRaw(false);
                 if ($v === $this->absent) {
                     $this->fail('empty constant');
                 }
+                $f->constSize = $this->writtenSize($start, $this->p);
+                $this->p += strspn($this->s, " \t", $this->p);
                 $f->kind = Field::CONST;
                 $f->constVal = $v;
                 break;
@@ -473,7 +505,9 @@ final class Decoder
                 $f->kind = Field::DICT;
                 while (true) {
                     // Read like Java's readRaw: up to , ] } ; or the line end; ':' and brackets are text.
+                    $start = $this->p;
                     $f->dict[] = $this->at('"') ? $this->parseQuoted() : $this->parseValueToken(false);
+                    $f->dictSizes[] = $this->writtenSize($start, $this->p);
                     if (!$this->at(';')) {
                         break;
                     }
@@ -519,6 +553,7 @@ final class Decoder
                 continue;
             }
             $f->kind = Field::AFFIX;
+            $affixStart = $this->p;
             if ($this->at('"')) {
                 $val = $this->parseQuoted();
             } else {
@@ -526,6 +561,7 @@ final class Decoder
                 $val = self::trimSpaceTab(substr($this->s, $this->p, $len));
                 $this->p += $len;
             }
+            $f->affixSize += $this->writtenSize($affixStart, $this->p);
             if ($mod === '^') {
                 $f->prefix = $val;
             } else {
@@ -554,6 +590,7 @@ final class Decoder
     {
         foreach ($fields as $f) {
             if ($f->kind === Field::CONST) {
+                $this->copyCost($f->constSize);
                 $target->set($f->name, self::copy($f->constVal)); // each row gets its own copy
                 continue;
             }
@@ -668,12 +705,14 @@ final class Decoder
                 if (preg_match('/^[0-9]+\z/', $tok) !== 1 || strlen($tok) > 18 || (int) $tok >= count($f->dict)) {
                     $this->fail('dictionary index out of range: ' . Value::jsonString($tok)); // an error, as in Java
                 }
+                $this->copyCost($f->dictSizes[(int) $tok]);
                 return $f->dict[(int) $tok];
             case Field::AFFIX:
                 if ($this->at('~')) {
                     $this->p++;
                     return null;
                 }
+                $this->copyCost($f->affixSize);
                 if ($f->delta) {
                     return $f->prefix . $this->runningValue($f, $inWrap) . $f->suffix;
                 }
@@ -695,12 +734,15 @@ final class Decoder
             $q = $this->p + 1 + strspn($this->s, " \t", $this->p + 1);
             if ($q >= $this->n || strpos(",]};\n\r", $this->s[$q]) !== false) {
                 $this->p++;
+                $this->copyCost($f->prevSize);
                 return self::copy($f->prevVal);
             }
         }
+        $cellStart = $this->p;
         $v = $this->parseValueRaw($inWrap); // parseFields has skipped the spaces before the cell
         if ($v !== $this->absent) {
             $f->prevVal = $v;
+            $f->prevSize = $this->writtenSize($cellStart, $this->p);
             $this->p += strspn($this->s, " \t", $this->p);
         }
         return $v;

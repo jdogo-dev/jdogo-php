@@ -73,22 +73,32 @@ final class Value
             $changed = true;
             return $list ? $out : new JsonObject($out);
         }
+        // Every branch below returns a new value, so a list or object holding $v must take the result: without
+        // $changed, an object, enum or JsonSerializable inside an array reached the encoder as it was (3.0.0).
         if ($v instanceof \GMP) {
+            $changed = true;
             return BigInt::of(gmp_strval($v));
         }
         if ($v instanceof \JsonSerializable) {
+            $changed = true;
             return self::normalize($v->jsonSerialize(), $depth, $limit);
         }
         if ($v instanceof \UnitEnum) {
             if ($v instanceof \BackedEnum) {
+                $changed = true;
                 return self::normalize($v->value, $depth, $limit);
             }
             throw new \InvalidArgumentException('JDogo cannot encode a non-backed enum: ' . $v::class);
+        }
+        if ($v instanceof \DateTimeInterface) { // ISO 8601 with milliseconds, as most JSON APIs write dates
+            $changed = true;
+            return $v->format('Y-m-d\\TH:i:s.vP');
         }
         if (is_object($v)) { // public properties, in declaration order, as json_encode writes them
             if ($depth >= $limit) {
                 throw new LimitError(sprintf('Maximum recursion depth exceeded: %d > %d', $depth + 1, $limit));
             }
+            $changed = true;
             $out = new JsonObject();
             foreach (get_object_vars($v) as $k => $e) {
                 if (self::isPublic($v, (string) $k)) {
