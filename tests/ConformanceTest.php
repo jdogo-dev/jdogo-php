@@ -68,7 +68,7 @@ final class ConformanceTest extends TestCase
             $id = $vec->get('id');
             $data = $vec->get('data');
             self::assertSameValue($data, JDogo::decode(JDogo::encode($data)), $id);
-            self::assertSameValue($data, JDogo::read(JDogo::encodeTyped($data)), "$id (typed)");
+            self::assertSameValue($data, JDogo::decode(JDogo::encode($data, mode: JDogo::TYPED)), "$id (typed)");
         }
     }
 
@@ -147,10 +147,10 @@ final class ConformanceTest extends TestCase
         foreach (self::cases(self::fixture('read_vectors.json'), 'cases') as $c) {
             $name = $c->get('name');
             if ($c->get('expected') === 'error') {
-                $this->assertThrowsJDogo(fn () => JDogo::read($c->get('text')), $name);
+                $this->assertThrowsJDogo(fn () => JDogo::decode($c->get('text')), $name);
                 continue;
             }
-            self::assertSameValue($c->get('expected'), JDogo::read($c->get('text')), $name);
+            self::assertSameValue($c->get('expected'), JDogo::decode($c->get('text')), $name);
         }
     }
 
@@ -189,10 +189,10 @@ final class ConformanceTest extends TestCase
         foreach (array_merge($shared, $extra) as $c) {
             $name = $c->get('name');
             if ($c->get('error') === true) {
-                $this->assertThrowsJDogo(fn () => JDogo::read($c->get('text')), $name);
+                $this->assertThrowsJDogo(fn () => JDogo::decode($c->get('text')), $name);
                 continue;
             }
-            self::assertSameValue($c->get('expected'), JDogo::read($c->get('text')), $name);
+            self::assertSameValue($c->get('expected'), JDogo::decode($c->get('text')), $name);
         }
     }
 
@@ -211,10 +211,10 @@ final class ConformanceTest extends TestCase
                 'value' => JDogo::encodeValue($value),
             };
             self::assertSame($c->get('expected'), $got, $name);
-            self::assertSameValue($value, JDogo::read($got), "$name (read back)");
+            self::assertSameValue($value, JDogo::decode($got), "$name (read back)");
         }
         foreach (self::cases($f, 'decode') as $c) {
-            self::assertSameValue($c->get('expected'), JDogo::read($c->get('text')), $c->get('name'));
+            self::assertSameValue($c->get('expected'), JDogo::decode($c->get('text')), $c->get('name'));
         }
     }
 

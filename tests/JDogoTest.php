@@ -46,7 +46,7 @@ final class JDogoTest extends TestCase
         ];
         $text = JDogo::encode($rows);
         self::assertSame("@id,name,city\n1,Ana,Paris\n2,Bo,Oslo", $text);
-        $back = JDogo::read($text);
+        $back = JDogo::decode($text);
         self::assertIsList($back);
         self::assertInstanceOf(JsonObject::class, $back[0]);
         self::assertSame('Paris', $back[0]['city']);
@@ -199,10 +199,10 @@ final class JDogoTest extends TestCase
             $rows = [['v' => $s], ['v' => $s], ['v' => 'other']];
             foreach (['encode', 'encodeReadable', 'encodeValue', 'encodeTyped'] as $fn) {
                 $text = JDogo::$fn($rows);
-                self::assertTrue(JDogo::equal($rows, JDogo::read($text)), "$fn " . json_encode($s) . ': ' . json_encode($text));
+                self::assertTrue(JDogo::equal($rows, JDogo::decode($text)), "$fn " . json_encode($s) . ': ' . json_encode($text));
             }
-            self::assertSame($s, JDogo::read(JDogo::encodeValue($s)));
-            self::assertSame($s, JDogo::read(JDogo::encode($s)));
+            self::assertSame($s, JDogo::decode(JDogo::encodeValue($s)));
+            self::assertSame($s, JDogo::decode(JDogo::encode($s)));
         }
     }
 
@@ -331,18 +331,18 @@ final class JDogoTest extends TestCase
             [" \n ", 'null'],
         ];
         foreach ($cases as [$text, $json]) {
-            self::assertSame($json, JDogo::toJson(JDogo::read($text)), json_encode($text));
+            self::assertSame($json, JDogo::toJson(JDogo::decode($text)), json_encode($text));
         }
     }
 
     public function testTyped(): void
     {
-        self::assertSame("!JDOGO/2 @mode TYPED\nnull", JDogo::encodeTyped(null));
-        self::assertSame("!JDOGO/2 @doc\n{a:1}", JDogo::encodeTyped(['a' => 1]));
+        self::assertSame("!JDOGO/2 @mode TYPED\nnull", JDogo::encode(null, mode: JDogo::TYPED));
+        self::assertSame("!JDOGO/2 @doc\n{a:1}", JDogo::encode(['a' => 1], mode: JDogo::TYPED));
         $old = "!JDOGO/2 @mode TYPED\n@fields id:int32,name:string\n1|Ana\n2|B\\|o";
-        self::assertSame('[{"id":1,"name":"Ana"},{"id":2,"name":"B|o"}]', JDogo::toJson(JDogo::read($old)));
-        self::assertSame('{"a":1}', JDogo::toJson(JDogo::read("  !JDOGO/2 @mode TYPED\n{a=1}")));
-        self::assertSame('"x\ny"', JDogo::toJson(JDogo::read("!JDOGO/2 @mode TYPED\nx\\ny")));
+        self::assertSame('[{"id":1,"name":"Ana"},{"id":2,"name":"B|o"}]', JDogo::toJson(JDogo::decode($old)));
+        self::assertSame('{"a":1}', JDogo::toJson(JDogo::decode("  !JDOGO/2 @mode TYPED\n{a=1}")));
+        self::assertSame('"x\ny"', JDogo::toJson(JDogo::decode("!JDOGO/2 @mode TYPED\nx\\ny")));
     }
 
     public function testLegacy(): void
@@ -359,14 +359,14 @@ final class JDogoTest extends TestCase
         ];
         foreach ($cases as [$text, $json]) {
             try {
-                $got = JDogo::toJson(JDogo::read($text));
+                $got = JDogo::toJson(JDogo::decode($text));
             } catch (SyntaxError) {
                 $got = null;
             }
             self::assertSame($json, $got, json_encode($text));
         }
         try {
-            JDogo::read('@nulls[5]', maxCollection: 3);
+            JDogo::decode('@nulls[5]', maxCollection: 3);
             self::fail('want a LimitError');
         } catch (LimitError) {
             $this->addToAssertionCount(1);
