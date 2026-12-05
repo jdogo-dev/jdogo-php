@@ -1,6 +1,6 @@
 {
     "name": "jdogo/jdogo",
-    "description": "JDogo: a compact, lossless text format for JSON-like data, made for LLM prompts and APIs (spec 2.3.0 codec).",
+    "description": "JDogo: a compact, lossless text format for JSON-like data, made for LLM prompts and APIs (spec 2.3.1 codec).",
     "type": "library",
     "license": "Apache-2.0",
     "keywords": ["jdogo", "json", "llm", "serialization", "tokens", "prompt"],
