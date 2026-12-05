@@ -132,11 +132,11 @@ final class RandomRoundTripTest extends TestCase
                 JDogo::encode($v, timeDeltas: true),
                 JDogo::encodeReadable($v),
                 JDogo::encodeReadable($v, denseRows: true),
-                JDogo::encodeTyped($v),
+                JDogo::encode($v, mode: JDogo::TYPED),
                 JDogo::encodeValue($v),
             ];
             foreach ($texts as $text) {
-                $back = JDogo::read($text);
+                $back = JDogo::decode($text);
                 self::assertTrue(JDogo::equal($v, $back), sprintf("value %s\nwritten %s\nread %s", JDogo::toJson($v), json_encode($text), JDogo::toJson($back)));
             }
         }
@@ -167,7 +167,7 @@ final class RandomRoundTripTest extends TestCase
                 };
             }
             try {
-                $v = JDogo::read($text);
+                $v = JDogo::decode($text);
             } catch (\JDogo\JDogoException) {
                 continue;
             }
