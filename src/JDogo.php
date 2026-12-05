@@ -13,14 +13,15 @@ use JDogo\Internal\Value;
 
 /**
  * JDogo reads and writes JDogo, a compact, lossless text format for JSON-like data, aimed at LLM prompts
- * and APIs. This package implements JDogo spec 2.3.0 and writes the same bytes as the Java, Python,
+ * and APIs. This package implements JDogo spec 2.3.1 and writes the same bytes as the Java, Python,
  * TypeScript, Go, Dart and Swift SDKs on every shared conformance vector.
  *
  *     $text = JDogo::encode([
  *         ['id' => 1, 'name' => 'Ana', 'city' => 'Paris'],
  *         ['id' => 2, 'name' => 'Bo', 'city' => 'Oslo'],
  *     ]);                         // "@id,name,city\n1,Ana,Paris\n2,Bo,Oslo"
- *     $back = JDogo::read($text); // a list of two JsonObject rows
+ *     $back = JDogo::decode($text);  // a list of two JsonObject rows
+ *     JDogo::encode($rows, mode: JDogo::READABLE); // full keys and values, for logs
  *
  * Decoded values: null, bool, string, int, BigInt (integers beyond 64 bits), float, list (a PHP list)
  * and JsonObject (an object that keeps its key order; also `{}`). The encoders also accept associative
@@ -30,10 +31,10 @@ use JDogo\Internal\Value;
 final class JDogo
 {
     /** The JDogo specification this package implements. */
-    public const SPEC_VERSION = '2.3.0';
+    public const SPEC_VERSION = '2.3.1';
 
     /** This package's version. */
-    public const VERSION = '2.4.0';
+    public const VERSION = '3.0.0';
 
     /**
      * The default reader limits, the same in every SDK: documents nested deeper than 64 levels or holding
@@ -43,6 +44,15 @@ final class JDogo
     public const MAX_DEPTH = 64;
     public const MAX_COLLECTION = 100_000;
 
+    /** The forms encode() writes, the same three in every JDogo SDK: the smallest lossless text (default). */
+    public const COMPACT = 'compact';
+
+    /** Full key names and values, for logs and prompts (encodeReadable() without its options). */
+    public const READABLE = 'readable';
+
+    /** The compact text after a '!JDOGO/2 @doc' line. */
+    public const TYPED = 'typed';
+
     private function __construct()
     {
     }
@@ -50,22 +60,39 @@ final class JDogo
     // ------------------------------------------------------------------ writing
 
     /**
-     * The compact JDogo document for $value: the lossless default format, the same bytes the other SDKs
-     * write. read() or decode() gives the value back.
+     * The JDogo text for $value, by default the compact document: the lossless default format, the same
+     * bytes the other SDKs write. decode() gives the value back.
      *
      * @param bool $timeDeltas write columns of canonical UTC timestamps ('2026-11-01T08:05:51Z', or with
-     *   exactly three fraction digits) as '+t' / '+t3' differences (spec 2.2). Readers that only know
-     *   spec 2.1 reject such documents, so turn it on once every reader is on 2.2.
+     *   exactly three fraction digits) as '+t' / '+t3' differences (spec 2.2), in COMPACT mode only.
+     *   Readers that only know spec 2.1 reject such documents, so turn it on once every reader is on 2.2.
+     * @param string $mode self::COMPACT (default), self::READABLE or self::TYPED, as in every JDogo SDK
      * @throws LimitError when $value nests deeper than MAX_DEPTH
+     * @throws \InvalidArgumentException for an unknown mode, or $timeDeltas with a mode other than COMPACT
      */
-    public static function encode(mixed $value, bool $timeDeltas = false): string
+    public static function encode(mixed $value, bool $timeDeltas = false, string $mode = self::COMPACT): string
     {
-        return Encoder::compact(Value::normalize($value, 0, self::MAX_DEPTH), $timeDeltas);
+        if (!in_array($mode, [self::COMPACT, self::READABLE, self::TYPED], true)) {
+            throw new \InvalidArgumentException("unknown mode '$mode': use compact, readable or typed");
+        }
+        if ($timeDeltas && $mode !== self::COMPACT) {
+            throw new \InvalidArgumentException('timeDeltas works with mode compact only');
+        }
+        $n = Value::normalize($value, 0, self::MAX_DEPTH);
+        return match ($mode) {
+            self::READABLE => Readable::encode($n, '', false),
+            self::TYPED => $value === null
+                ? Legacy::TYPED_V1_HEADER . "\nnull"
+                : Legacy::TYPED_DOC_MARKER . "\n" . Encoder::compact($n, false),
+            default => Encoder::compact($n, $timeDeltas),
+        };
     }
 
     /**
      * Typed JDogo: the line '!JDOGO/2 @doc' followed by the compact document. null is written as
      * '!JDOGO/2 @mode TYPED' and a line 'null', as Java writes it.
+     *
+     * @deprecated 3.0 use encode($value, mode: JDogo::TYPED); kept until 3.1
      */
     public static function encodeTyped(mixed $value, bool $timeDeltas = false): string
     {
@@ -102,26 +129,24 @@ final class JDogo
     // ------------------------------------------------------------------ reading
 
     /**
-     * Reads a JDogo document, which includes any JSON text. Empty or whitespace-only text reads as null.
-     * Text that is not a valid document throws SyntaxError; decode() never falls back to a looser
-     * reading. Use read() to also accept typed JDogo and text written by JDogo 1.x.
+     * Reads JDogo text, the same in every JDogo SDK: compact, readable and typed ('!JDOGO/2') text, any
+     * JSON, and text written by JDogo 1.x when it is not a valid document and carries a 1.x marker (spec
+     * 2.1 section 10). A byte-order mark is ignored and empty or whitespace-only text reads as null.
+     * decode() never makes up values.
      *
+     * @param bool $documentOnly read compact and readable documents and JSON only, as decode() did in 2.x:
+     *   typed and 1.x text throw SyntaxError. For input that must be a document.
      * @throws SyntaxError|LimitError
      */
-    public static function decode(string $text, int $maxDepth = self::MAX_DEPTH, int $maxCollection = self::MAX_COLLECTION): mixed
-    {
-        return Decoder::decode($text, $maxDepth, $maxCollection);
-    }
-
-    /**
-     * The default reader (spec 2.1 section 10): ignores a byte-order mark, reads typed JDogo ('!JDOGO/2')
-     * and documents, and reads text as JDogo 1.x only when it is not a valid document and carries a 1.x
-     * marker. Anything else that does not parse throws the document reader's error.
-     *
-     * @throws SyntaxError|LimitError
-     */
-    public static function read(string $text, int $maxDepth = self::MAX_DEPTH, int $maxCollection = self::MAX_COLLECTION): mixed
-    {
+    public static function decode(
+        string $text,
+        int $maxDepth = self::MAX_DEPTH,
+        int $maxCollection = self::MAX_COLLECTION,
+        bool $documentOnly = false,
+    ): mixed {
+        if ($documentOnly) {
+            return Decoder::decode($text, $maxDepth, $maxCollection);
+        }
         $text = Text::valid($text);
         if (str_starts_with($text, "\u{FEFF}")) {
             $text = substr($text, 3);
@@ -138,6 +163,17 @@ final class JDogo
             }
             throw $e;
         }
+    }
+
+    /**
+     * decode(), under its 2.x name.
+     *
+     * @deprecated 3.0 use decode(), which reads the same text; kept until 3.1
+     * @throws SyntaxError|LimitError
+     */
+    public static function read(string $text, int $maxDepth = self::MAX_DEPTH, int $maxCollection = self::MAX_COLLECTION): mixed
+    {
+        return self::decode($text, $maxDepth, $maxCollection);
     }
 
     // ------------------------------------------------------------------ JSON and values

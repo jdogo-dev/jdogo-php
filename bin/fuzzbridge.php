@@ -47,17 +47,17 @@ function run(string $mode, mixed $item): array
             case 'timeencode':
             case 'typedencode':
             case 'reencode':
-                $v = $mode === 'reencode' ? JDogo::decode($item) : JDogo::fromJson($item);
+                $v = $mode === 'reencode' ? JDogo::decode($item, documentOnly: true) : JDogo::fromJson($item);
                 $text = match ($mode) {
                     'timeencode' => JDogo::encode($v, timeDeltas: true),
-                    'typedencode' => JDogo::encodeTyped($v),
+                    'typedencode' => JDogo::encode($v, mode: JDogo::TYPED),
                     default => JDogo::encode($v),
                 };
                 return ['ok' => true, 'text' => $text];
             case 'decode':
             case 'typeddecode':
             case 'legacydecode':
-                $v = $mode === 'decode' ? JDogo::decode($item) : JDogo::read($item);
+                $v = JDogo::decode($item, documentOnly: $mode === 'decode'); // 'decode': the document reader, as in the other bridges
                 return ['ok' => true, 'json' => JDogo::toJson($v)];
         }
         return failure(new \InvalidArgumentException("unknown mode \"$mode\""));

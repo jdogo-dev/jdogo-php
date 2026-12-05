@@ -11,7 +11,7 @@ JDogo is a compact, lossless text format for JSON-like data, made for LLM prompt
 
 `id+` stores each id as the difference from the one above.
 
-This package implements **JDogo spec 2.3.0**. It writes the same bytes as the [Python](https://github.com/jdogo-dev/jdogo-python), [TypeScript](https://github.com/jdogo-dev/jdogo-js), [Java](https://github.com/jdogo-dev/jdogo-java), [Go](https://github.com/jdogo-dev/jdogo-go), [Dart](https://github.com/jdogo-dev/jdogo-dart) and [Swift](https://github.com/jdogo-dev/jdogo-swift) SDKs on every shared vector in [jdogo-spec](https://github.com/jdogo-dev/jdogo-spec), and reads everything they write.
+This package implements **JDogo spec 2.3.1**. It writes the same bytes as the [Python](https://github.com/jdogo-dev/jdogo-python), [TypeScript](https://github.com/jdogo-dev/jdogo-js), [Java](https://github.com/jdogo-dev/jdogo-java), [Go](https://github.com/jdogo-dev/jdogo-go), [Dart](https://github.com/jdogo-dev/jdogo-dart) and [Swift](https://github.com/jdogo-dev/jdogo-swift) SDKs on every shared vector in [jdogo-spec](https://github.com/jdogo-dev/jdogo-spec), and reads everything they write.
 
 ## Install
 
@@ -32,7 +32,7 @@ $text = JDogo::encode([
 ]);
 // "@id,status,total\n1001,shipped,20\n1002,pending,25.5"
 
-$rows = JDogo::read($text);  // a list of two JDogo\JsonObject rows
+$rows = JDogo::decode($text);  // a list of two JDogo\JsonObject rows
 $rows[1]['status'];          // "pending"
 JDogo::equal($rows, [        // true: the same JSON value
     ['id' => 1001, 'status' => 'shipped', 'total' => 20],
@@ -47,14 +47,15 @@ json_encode($rows);          // '[{"id":1001,...},{"id":1002,...}]', keys in ord
 |---|---|---|
 | `JDogo::encode($v)` | The compact document: column differences (`id+`), dictionaries (`status@a;b`), shared prefixes and suffixes (`email$@example.com`), constants (`n=42`), ditto marks (`^`). The default, lossless format. | 2.0, 2.3 |
 | `JDogo::encode($v, timeDeltas: true)` | The same, with columns of UTC timestamps stored as differences (`ts+t`, `ts+t3`). Readers on spec 2.1 reject them, so turn it on once every reader is on 2.2. | 2.2 |
-| `JDogo::encodeReadable($v)` | Readable JDogo: full keys and values, no differences or dictionaries; wide sparse rows as `@:` record lines. Larger, but easy to read in logs and prompts. The `question:` and `denseRows:` arguments match the other SDKs' prompt encoder. | 2.3 §3 |
-| `JDogo::encodeTyped($v)` | Typed JDogo: a line `!JDOGO/2 @doc`, then the compact document. | 2.0 §8 |
+| `JDogo::encode($v, mode: JDogo::READABLE)` | Readable JDogo: full keys and values, no differences or dictionaries; wide sparse rows as `@:` record lines. Larger, but easy to read in logs and prompts. The `question:` and `denseRows:` arguments match the other SDKs' prompt encoder. | 2.3 §3 |
+| `JDogo::encode($v, mode: JDogo::TYPED)` | Typed JDogo: a line `!JDOGO/2 @doc`, then the compact document. | 2.0 §8 |
 | `JDogo::encodeValue($v)` | One value on one line, readable on its own (a context value, a tool payload). | 2.1 §2 |
 
 | Method | Reads |
 |---|---|
-| `JDogo::read($text)` | The default reader (spec 2.1 §10): ignores a byte-order mark, reads typed JDogo and documents (which include any JSON), and falls back to the JDogo 1.x reader only when the text is not a valid document and carries a 1.x marker. |
-| `JDogo::decode($text)` | Documents and JSON only. |
+| `JDogo::decode($text)` | Everything, as in every JDogo SDK (spec 2.1 §10): ignores a byte-order mark, reads compact, readable and typed JDogo and any JSON, and falls back to the JDogo 1.x reader only when the text is not a valid document and carries a 1.x marker. |
+
+The 3.0 names are the same in every JDogo SDK: `encode` with a `mode` and `decode`. `JDogo::read()` and `JDogo::encodeTyped()` still work but are deprecated until 3.1 (`read` is now `decode`). In 2.x `decode` read documents and JSON only; it now also reads typed and 1.x text, and `JDogo::decode($text, documentOnly: true)` keeps the 2.x behaviour. `encodeReadable($v, question: $q, denseRows: true)` stays for its options. An unknown mode, or `timeDeltas` with a mode other than `compact`, throws `InvalidArgumentException`.
 
 Malformed text throws `JDogo\SyntaxError` with the byte offset (`$e->offset`); readers never invent values such as nulls for missing cells. Documents nested deeper than 64 levels or with more than 100,000 items in one list throw `JDogo\LimitError` (change the limits with the `maxDepth:` and `maxCollection:` arguments). Both extend `JDogo\JDogoException`. The encoders refuse values nested deeper than 64 levels, so they never write text a reader would reject.
 

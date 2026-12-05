@@ -21,11 +21,13 @@ jobs:
       matrix:
         php-version: ['8.1', '8.4']
     steps:
-      # The shared fixtures come from the public jdogo-spec repository, pinned by the 'spec' submodule.
+      # The shared fixtures come from jdogo-spec, pinned by the 'spec' submodule. jdogo-spec is private, so the
+      # checkout uses the SUBMODULES_TOKEN secret (read access to jdogo-spec).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
           persist-credentials: false
+          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php-version }}
