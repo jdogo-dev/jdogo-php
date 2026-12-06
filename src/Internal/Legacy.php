@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JDogo\Internal;
 
 use JDogo\JDogoException;
+use JDogo\JDogo;
 use JDogo\JsonObject;
 use JDogo\LimitError;
 use JDogo\SyntaxError;
@@ -22,7 +23,11 @@ final class Legacy
     public const TYPED_V1_HEADER = '!JDOGO/2 @mode TYPED';
     private const V1_NUMBER = '/^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?\z/';
 
-    public function __construct(private int $maxDepth, private int $maxCollection)
+    public function __construct(
+        private int $maxDepth,
+        private int $maxCollection,
+        private int $maxExpansion = JDogo::MAX_EXPANSION,
+    )
     {
     }
 
@@ -109,7 +114,7 @@ final class Legacy
         }
         if (!$pipes) {
             try {
-                return Decoder::decode($s, $this->maxDepth, $this->maxCollection);
+                return Decoder::decode($s, $this->maxDepth, $this->maxCollection, $this->maxExpansion);
             } catch (JDogoException) {
                 // fall through to the 1.x rows
             }
@@ -292,7 +297,7 @@ final class Legacy
     {
         foreach ([self::TYPED_DOC_MARKER . "\n", self::TYPED_DOC_MARKER . "\r\n"] as $marker) {
             if (str_starts_with($text, $marker)) {
-                return Decoder::decode(substr($text, strlen($marker)), $this->maxDepth, $this->maxCollection);
+                return Decoder::decode(substr($text, strlen($marker)), $this->maxDepth, $this->maxCollection, $this->maxExpansion);
             }
         }
         $s = self::trimSpace($text);

@@ -1,5 +1,14 @@
 # Changelog
 
+
+## 3.0.1 (2026-12-06)
+
+Spec 2.3.2. No output changes for any value that encoded in 3.0.0.
+
+- **Fix: objects inside arrays.** An object, a backed enum, a `JsonSerializable` or a `GMP` number inside a list or map threw a PHP `Error` ("Call to undefined method ...::toArray()") instead of being written; only a top-level object worked. A list of DTOs, entities or models now encodes as a table, as the README describes.
+- **Security: expansion limit (spec 2.3.2 section 8).** Column constants, dictionary entries, prefixes, suffixes and `^` cells let a short document stand for far more data: 0.3 MB could read as 10 GB, and each repeated list or object was copied. `JDogo::decode` now counts what these copy (in bytes) and throws `LimitError` past 50,000,000 (`maxExpansion:`, `JDogo::MAX_EXPANSION`).
+- **`DateTimeInterface` values encode as ISO 8601 with milliseconds** (`2026-01-02T03:04:05.678+00:00`); they were written as an empty object.
+- A limit error is no longer retried as 1.x text.
 ## 3.0.0 (2026-12-05)
 
 The first release, with the 3.0 names that every JDogo SDK shares. It implements spec 2.3.1 and writes the same bytes as the Java, Python, TypeScript, Go, Dart, Swift, Rust and C# SDKs.

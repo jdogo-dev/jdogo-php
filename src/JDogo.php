@@ -13,7 +13,7 @@ use JDogo\Internal\Value;
 
 /**
  * JDogo reads and writes JDogo, a compact, lossless text format for JSON-like data, aimed at LLM prompts
- * and APIs. This package implements JDogo spec 2.3.1 and writes the same bytes as the Java, Python,
+ * and APIs. This package implements JDogo spec 2.3.2 and writes the same bytes as the Java, Python,
  * TypeScript, Go, Dart and Swift SDKs on every shared conformance vector.
  *
  *     $text = JDogo::encode([
@@ -31,10 +31,10 @@ use JDogo\Internal\Value;
 final class JDogo
 {
     /** The JDogo specification this package implements. */
-    public const SPEC_VERSION = '2.3.1';
+    public const SPEC_VERSION = '2.3.2';
 
     /** This package's version. */
-    public const VERSION = '3.0.0';
+    public const VERSION = '3.0.1';
 
     /**
      * The default reader limits, the same in every SDK: documents nested deeper than 64 levels or holding
@@ -43,6 +43,8 @@ final class JDogo
      */
     public const MAX_DEPTH = 64;
     public const MAX_COLLECTION = 100_000;
+    /** Characters (bytes) a document may copy through column constants, dictionaries, prefixes, suffixes and '^' cells (spec 2.3.2). */
+    public const MAX_EXPANSION = 50_000_000;
 
     /** The forms encode() writes, the same three in every JDogo SDK: the smallest lossless text (default). */
     public const COMPACT = 'compact';
@@ -136,6 +138,8 @@ final class JDogo
      *
      * @param bool $documentOnly read compact and readable documents and JSON only, as decode() did in 2.x:
      *   typed and 1.x text throw SyntaxError. For input that must be a document.
+     * @param int $maxExpansion bytes a document may copy through column constants, dictionaries, prefixes,
+     *   suffixes and '^' cells (spec 2.3.2 section 8)
      * @throws SyntaxError|LimitError
      */
     public static function decode(
@@ -143,21 +147,22 @@ final class JDogo
         int $maxDepth = self::MAX_DEPTH,
         int $maxCollection = self::MAX_COLLECTION,
         bool $documentOnly = false,
+        int $maxExpansion = self::MAX_EXPANSION,
     ): mixed {
         if ($documentOnly) {
-            return Decoder::decode($text, $maxDepth, $maxCollection);
+            return Decoder::decode($text, $maxDepth, $maxCollection, $maxExpansion);
         }
         $text = Text::valid($text);
         if (str_starts_with($text, "\u{FEFF}")) {
             $text = substr($text, 3);
         }
-        $legacy = new Legacy($maxDepth, $maxCollection);
+        $legacy = new Legacy($maxDepth, $maxCollection, $maxExpansion);
         if (str_starts_with(Legacy::trimSpace($text), '!JDOGO/2')) {
             return $legacy->decodeTyped($text);
         }
         try {
-            return Decoder::decode($text, $maxDepth, $maxCollection);
-        } catch (JDogoException $e) {
+            return Decoder::decode($text, $maxDepth, $maxCollection, $maxExpansion);
+        } catch (SyntaxError $e) { // a limit is the answer, not a sign of 1.x text
             if (Legacy::looksV1($text)) {
                 return $legacy->decodeV1($text);
             }
