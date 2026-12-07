@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://packagist.org/packages/jdogo/jdogo"><img src="https://img.shields.io/packagist/v/jdogo/jdogo.svg?style=flat-square&label=Packagist&color=2563eb" alt="Packagist"></a>
-  <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.1%2B-0f172a?style=flat-square" alt="PHP 8.1+"></a>
+  <a href="https://packagist.org/packages/jdogo/jdogo"><img src="https://img.shields.io/packagist/v/jdogo/jdogo.svg?style=flat-square&logo=packagist&logoColor=white&label=Packagist&color=f28d1a" alt="Packagist"></a>
+  <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.1+"></a>
   <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://img.shields.io/badge/spec-2.3.2-0f172a?style=flat-square" alt="Spec 2.3.2"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" alt="Apache-2.0"></a>
   <a href="https://jdogo.dev/docs/sdk/php"><img src="https://img.shields.io/badge/docs-jdogo.dev-f5b700?style=flat-square" alt="Docs"></a>
