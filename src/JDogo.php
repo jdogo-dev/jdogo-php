@@ -34,7 +34,7 @@ final class JDogo
     public const SPEC_VERSION = '2.3.2';
 
     /** This package's version. */
-    public const VERSION = '3.0.1';
+    public const VERSION = '3.0.2';
 
     /**
      * The default reader limits, the same in every SDK: documents nested deeper than 64 levels or holding
