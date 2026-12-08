@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="https://packagist.org/packages/jdogo/jdogo"><img src="https://img.shields.io/packagist/v/jdogo/jdogo.svg?style=flat-square&logo=packagist&logoColor=white&label=Packagist&color=f28d1a" alt="Packagist"></a>
-  <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.1+"></a>
-  <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://img.shields.io/badge/spec-2.3.2-0f172a?style=flat-square" alt="Spec 2.3.2"></a>
-  <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" alt="Apache-2.0"></a>
-  <a href="https://jdogo.dev/docs/sdk/php"><img src="https://img.shields.io/badge/docs-jdogo.dev-f5b700?style=flat-square" alt="Docs"></a>
-  <a href="https://youtu.be/r4_eN3yPzdk"><img src="https://img.shields.io/badge/YouTube-Watch%20Film%20(1%3A47)-ef4444?style=flat-square&logo=youtube&logoColor=white" alt="Watch Official Film"></a>
+  <a href="https://packagist.org/packages/jdogo/jdogo"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/packagist.svg" alt="Packagist v3.0.1"></a>
+  <a href="https://www.php.net"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/php-ver.svg" alt="PHP 8.1+"></a>
+  <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/spec.svg" alt="Spec 2.3.2"></a>
+  <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/license.svg" alt="Apache-2.0"></a>
+  <a href="https://jdogo.dev/docs/sdk/php"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/docs.svg" alt="Docs"></a>
+  <a href="https://youtu.be/r4_eN3yPzdk"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/youtube.svg" alt="Watch Official Film"></a>
 </p>
 
 <p align="center">
