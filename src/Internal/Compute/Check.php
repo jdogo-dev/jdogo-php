@@ -213,13 +213,18 @@ final class Check
                 $total = Exact::plain($acc);
                 return Exact::fitsInt($total) ? (int) $total : $total;
             }
-            return self::fsum(array_map([Rows::class, 'toFloat'], $nums));
+            return self::decimalTotalAsWritten($nums) ?? self::fsum(array_map([Rows::class, 'toFloat'], $nums));
         }
         if ($nums === []) {
             return null;
         }
         $n = count($nums);
         if ($agg->name === 'avg') {
+            $exact = self::decimalTotalAsWritten($nums);
+            $total = $exact === null ? NAN : (float) $exact;
+            if (is_finite($total)) {
+                return $total / $n;
+            }
             return self::fsum(array_map(fn ($v) => Rows::toFloat($v) / $n, $nums)); // divide first: no overflow
         }
         if ($agg->name === 'min' || $agg->name === 'max') {
@@ -238,6 +243,35 @@ final class Check
             return $n % 2 === 1 ? $nums[$m] : (Rows::toFloat($nums[$m - 1]) + Rows::toFloat($nums[$m])) / 2;
         }
         throw new NotCheckable($agg->name);
+    }
+
+    /**
+     * The decimal total of numbers as written, as plain digits (1e14 + 0.001 - 1e14 is "0.001"); null when a value
+     * is too small to scale (more than 40 decimal places).
+     *
+     * @param list<int|float|BigInt> $nums
+     */
+    private static function decimalTotalAsWritten(array $nums): ?string
+    {
+        $acc = [false, '0', 0];
+        foreach ($nums as $v) {
+            $text = is_float($v) ? Py::floatRepr($v) : (string) $v;
+            if (preg_match('/^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?\z/', $text, $m) !== 1) {
+                return null;
+            }
+            $frac = $m[3] ?? '';
+            $digits = $m[2] . $frac;
+            $scale = strlen($frac) - (int) ($m[4] ?? '0');
+            if ($scale > 40) {
+                return null;
+            }
+            if ($scale < 0) {
+                $digits .= str_repeat('0', -$scale);
+                $scale = 0;
+            }
+            $acc = Exact::add($acc, [$m[1] === '-', ltrim($digits, '0') ?: '0', $scale]);
+        }
+        return Exact::plain($acc);
     }
 
     /**

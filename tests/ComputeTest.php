@@ -65,6 +65,23 @@ final class ComputeTest extends TestCase
         self::assertSame(9007199254740993.0 / 1, Compute::run('avg(v)', self::rows(9007199254740993, 9007199254740993))->value);
     }
 
+    public function testGroupScoresAndChecksUseExactTotals(): void
+    {
+        $data = [
+            ['team' => 'A', 'v' => 100000000000000],
+            ['team' => 'A', 'v' => 0.001],
+            ['team' => 'A', 'v' => -100000000000000],
+            ['team' => 'B', 'v' => 0.0005],
+        ];
+        self::assertSame('A', Compute::run('top group by team with sum(v)', $data)->value);
+        self::assertSame('A', Compute::run('bottom group by team with avg(v)', $data)->value);
+        $expr = 'sum(v) where team = "A"';
+        self::assertSame(0.001, Compute::run($expr, $data)->value);
+        self::assertSame('passed', Compute::verify($expr, $data, 0.001));
+        self::assertStringStartsWith('mismatch', Compute::verify($expr, $data, 0));
+        self::assertSame('passed', Compute::verify('avg(v) where team = "A"', $data, 0.0003333333333333333));
+    }
+
     public function testBigIntCompares(): void
     {
         $rows = self::rows(new BigInt('100000000000000000000'), 5, new BigInt('-100000000000000000000'));

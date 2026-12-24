@@ -63,7 +63,7 @@ final class ComputeVectorsTest extends TestCase
 
     public function testVectorCount(): void
     {
-        self::assertGreaterThanOrEqual(210, count(self::vectors()));
+        self::assertGreaterThanOrEqual(218, count(self::vectors()));
     }
 
     public function testAllComputeVectors(): void
