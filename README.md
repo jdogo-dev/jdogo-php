@@ -110,6 +110,7 @@ Instead of counting rows itself, the model writes a one-line query (`count where
 use JDogo\Compute;
 
 $prompt = Compute::prompt('How many orders shipped?', $rows);  // instruction + schema card + question
+$prompt = Compute::prompt('How many orders shipped?', $rows, 'full');  // the rows themselves as JDogo
 $expr = Compute::parseAnswer($reply);                         // null for NEED_ROWS or no expression
 $result = Compute::run($expr, $rows);                         // $result->ok, $result->value, $result->error
 $status = Compute::verify($expr, $rows, $result->value);      // "passed", "mismatch: ..." or "not checked: ..."
