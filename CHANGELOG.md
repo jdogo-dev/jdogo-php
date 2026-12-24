@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **New: `JDogo\Compute`**, ported from the Python, TypeScript and Java SDKs. A model answers a question about a table with a one-line query expression and `Compute::run()` evaluates it over the rows exactly: count, count distinct, sum, avg, min, max, median, group by (top, bottom, rank, having), ratio and percent, with `where` filters, nested fields and list items. `Compute::verify()` recomputes the answer with a second, independent evaluator and returns "passed", "mismatch: ..." or "not checked: ...". Also `Compute::schemaCard()`, `prompt()`, `routingPrompt()`, `parseAnswer()`, `isNeedRows()` and the `INSTRUCTION` / `ROUTING_INSTRUCTION` text. There is no `ask()` in this SDK: send the prompt to your own model.
+- **Exact sums** (the rules of jdogo-js 3.0.3): `sum` adds each value as the decimal it is written as (0.1 + 0.2 is 0.3; whole totals past 2^53 and past 64 bits stay exact) in pure PHP, without bcmath or gmp. The result is an int or a float when one holds the total exactly, else its digits in a string. `avg` divides the exact total, `median` takes the midpoint without overflow, and INF or NAN in an aggregate is an "out of range" error. `verify()` recounts whole sums exactly, so a rounded total is a mismatch.
+- Tests run all 210 shared compute vectors and the instruction text of spec commit `abe7adc`.
 
 ## 3.0.2 (2026-12-08)
 
