@@ -729,16 +729,23 @@ final class Evaluator
                                 return self::fail("Non-numeric value in $sub->name: " . Py::str($v));
                             }
                             /** @var int|float|BigInt $v */
-                            $vals[] = Rows::toFloat($v);
+                            $vals[] = $v;
                         }
                     }
                 }
+                $finite = true;
+                foreach ($vals as $v) {
+                    $finite = $finite && !(is_float($v) && !is_finite($v));
+                }
                 if ($vals === []) {
                     $score = $sub->name === 'sum' ? 0.0 : null;
+                } elseif (!$finite) {
+                    $floats = array_map([Rows::class, 'toFloat'], $vals);
+                    $score = $sub->name === 'sum' ? array_sum($floats) : array_sum($floats) / count($floats);
                 } elseif ($sub->name === 'sum') {
-                    $score = array_sum($vals);
+                    $score = Exact::toFloat(Exact::sum($vals)); // the exact total, rounded once: groups rank by it
                 } else {
-                    $score = array_sum($vals) / count($vals);
+                    $score = self::exactAvg($vals);
                 }
             }
             if ($score !== null) {
@@ -765,11 +772,11 @@ final class Evaluator
             $top = $g->order === 'top';
             usort($scores, fn ($x, $y) => ($top ? $y[0] <=> $x[0] : $x[0] <=> $y[0]) ?: $x[1] <=> $y[1]);
             $lim = $g->limit;
-            if (count($scores) > $lim && abs($scores[$lim - 1][0] - $scores[$lim][0]) < 1e-9) {
+            if (count($scores) > $lim && $scores[$lim - 1][0] === $scores[$lim][0]) {
                 $cut = $scores[$lim - 1][0];
                 $tied = [];
                 foreach ($scores as [$sc, , $k]) {
-                    if (abs($sc - $cut) < 1e-9) {
+                    if ($sc === $cut) {
                         $tied[] = Py::str($k);
                     }
                 }
@@ -783,7 +790,7 @@ final class Evaluator
         $top = $g->order === 'top';
         usort($scores, fn ($x, $y) => $top ? $y[0] <=> $x[0] : $x[0] <=> $y[0]);
         $win = $scores[0][0];
-        $tied = array_values(array_filter($scores, fn ($s) => abs($s[0] - $win) < 1e-9));
+        $tied = array_values(array_filter($scores, fn ($s) => $s[0] === $win));
         if (count($tied) > 1) {
             usort($tied, fn ($x, $y) => $x[1] <=> $y[1]);
             return self::fail('Tie between groups: ' . implode(', ', array_map(fn ($s) => Py::str($s[2]), $tied)));
