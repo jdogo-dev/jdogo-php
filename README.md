@@ -102,9 +102,26 @@ Full API & examples: **[jdogo.dev/docs/sdk/php](https://jdogo.dev/docs/sdk/php)*
 
 ---
 
+## Compute: exact answers about tables
+
+Instead of counting rows itself, the model writes a one-line query (`count where status = "SHIPPED"`, `sum(amount)`, `top 3 group by team with sum(points)`) and `JDogo\Compute` evaluates it over the rows. The model's text is only parsed by a small grammar, never executed.
+
+```php
+use JDogo\Compute;
+
+$prompt = Compute::prompt('How many orders shipped?', $rows);  // instruction + schema card + question
+$expr = Compute::parseAnswer($reply);                         // null for NEED_ROWS or no expression
+$result = Compute::run($expr, $rows);                         // $result->ok, $result->value, $result->error
+$status = Compute::verify($expr, $rows, $result->value);      // "passed", "mismatch: ..." or "not checked: ..."
+```
+
+Sums are exact: each value adds as the decimal it is written as, so `0.1 + 0.2` is `0.3` and whole totals past 2^53 or past 64 bits stay exact. A total that neither an int nor a float holds exactly comes back as its decimal digits in a string (`"10000000000000000.5"`). `verify()` recomputes the answer with a second, simpler evaluator, so a rounded total is a mismatch. Rows can be `JsonObject` (from `JDogo::decode` or `JDogo::fromJson`), `stdClass`, or arrays with string keys. Every case in the shared compute vectors passes.
+
+---
+
 ## Not in this release
 
-This package is the codec. The AI helpers of the other SDKs (`ask()` and compute, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included.
+This package is the codec and compute. The other AI helpers of the other SDKs (`ask()`, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included. `Compute` has the same parts as their compute module, as a class of its own: you send the prompt to your model.
 
 <details>
 <summary><strong>Values and type mapping</strong></summary>
