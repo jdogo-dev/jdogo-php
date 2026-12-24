@@ -4,7 +4,7 @@
     "type": "library",
     "license": "Apache-2.0",
     "keywords": ["jdogo", "json", "llm", "serialization", "tokens", "prompt"],
-    "homepage": "https://github.com/jdogo-dev/jdogo-php",
+    "homepage": "https://jdogo.dev",
     "require": {
         "php": ">=8.1"
     },
