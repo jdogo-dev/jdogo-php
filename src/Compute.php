@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JDogo;
 
 use JDogo\Internal\Compute\Check;
+use JDogo\Internal\Compute\DataPrompt;
 use JDogo\Internal\Compute\Evaluator;
 use JDogo\Internal\Compute\ParseError;
 use JDogo\Internal\Compute\Parser;
@@ -113,10 +114,22 @@ final class Compute
         return $stripped !== '' ? $stripped : $q;
     }
 
-    /** The compute prompt: instruction, schema card and question. */
-    public static function prompt(string $question, mixed $data): string
+    /**
+     * The compute prompt: instruction, the data and question.
+     *
+     * @param string $view 'schema' (default) sends the schema card, no rows; 'full' sends the data itself as a
+     *   JDogo AUTO data block (the instruction, "Data (N rows):" and the readable JDogo text), as in the
+     *   Python, TypeScript and Java SDKs
+     * @throws \InvalidArgumentException for any other view
+     */
+    public static function prompt(string $question, mixed $data, string $view = 'schema'): string
     {
-        return self::INSTRUCTION . "\n\nSchema:\n" . self::schemaCard($data) . "\n\nQuestion: " . self::questionForCompute($question);
+        $q = self::questionForCompute($question);
+        return match ($view) {
+            'schema' => self::INSTRUCTION . "\n\nSchema:\n" . self::schemaCard($data) . "\n\nQuestion: " . $q,
+            'full' => self::INSTRUCTION . "\n\n" . DataPrompt::block($data) . "\n\nQuestion: " . $q,
+            default => throw new \InvalidArgumentException("Unknown view: $view. Expected 'schema' or 'full'."),
+        };
     }
 
     /** The routing prompt: the model answers with an expression, or NEED_ROWS when the grammar cannot answer. */

@@ -127,6 +127,30 @@ final class ComputeTest extends TestCase
         self::assertNull(Compute::parseAnswer('NEED_ROWS'));
     }
 
+    public function testFullViewPrompt(): void
+    {
+        $rows = [['status' => 'SHIPPED', 'amount' => 10], ['status' => 'OPEN', 'amount' => null]];
+        $prompt = Compute::prompt('How many shipped? Respond with only the number.', $rows, 'full');
+        self::assertSame(Compute::INSTRUCTION . "\n\n"
+            . "Data is a CSV table of all 2 rows (the complete result; nothing was left out): the first line (after '@')"
+            . " names the columns, then one row per line. '~' is null.\n\n"
+            . "Data (2 rows):\n@status,amount\nSHIPPED,10\nOPEN,~\n\nQuestion: How many shipped?", $prompt);
+        self::assertSame($prompt, Compute::prompt('How many shipped?', json_decode((string) json_encode($rows)), 'full'));
+        self::assertSame(Compute::prompt('q', $rows), Compute::prompt('q', $rows, 'schema'));
+        $this->expectException(\InvalidArgumentException::class);
+        Compute::prompt('q', $rows, 'rows');
+    }
+
+    /** The full view of the Python SDK, byte for byte (tests/compute_full_view_vectors.json). */
+    public function testFullViewVectors(): void
+    {
+        $v = JDogo::fromJson((string) file_get_contents(__DIR__ . '/compute_full_view_vectors.json'));
+        self::assertGreaterThan(10, count($v['cases']));
+        foreach ($v['cases'] as $c) {
+            self::assertSame(Compute::INSTRUCTION . "\n\n" . $c['prompt'], Compute::prompt($v['question'], $c['data'], 'full'), $c['name']);
+        }
+    }
+
     public function testPromptsAndGroupByDetection(): void
     {
         $rows = [['s' => 'x']];
