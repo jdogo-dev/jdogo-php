@@ -1,0 +1,10 @@
+# Keep Composer/Packagist downloads to the library itself: no tests, spec vectors, CI or dev tools.
+/.github            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/.gitmodules        export-ignore
+/bin                export-ignore
+/phpstan.neon.dist  export-ignore
+/phpunit.xml.dist   export-ignore
+/spec               export-ignore
+/tests              export-ignore
