@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Composer downloads from Packagist now contain only `src/`, `composer.json`, the README, the changelog and the license (`.gitattributes` `export-ignore`): no tests, spec vectors, CI files or dev scripts.
+
 ## 3.1.1 (2026-12-25)
 
 All 11 JDogo SDKs are released together as 3.1.1, on jdogo-spec `471a217`. The only code change is in jdogo-js (TypeScript / JavaScript).
